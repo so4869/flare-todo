@@ -199,6 +199,17 @@ public class TodoMcpTools {
         return new CategoryItem(c.getId(), c.getName(), 0L);
     }
 
+    @McpTool(name = "rename_category", description = "카테고리 이름을 바꾼다. 카테고리 ID는 list_categories 에서 얻는다.")
+    @Transactional
+    public CategoryItem renameCategory(McpTransportContext ctx,
+                                       @McpToolParam(description = "카테고리 ID") Long id,
+                                       @McpToolParam(description = "새 이름 (50자 이하)") String name) {
+        User user = mcpAuth.requireUser(ctx, ApiScope.TODOS_WRITE);
+        Category c = categoryService.renameCategory(id, name, user);
+        return new CategoryItem(c.getId(), c.getName(),
+                categoryService.getTodoCountByCategory(user).getOrDefault(c.getId(), 0L));
+    }
+
     @McpTool(name = "get_attachment_url", description = """
             첨부(파일 또는 본문 이미지)의 다운로드 URL을 만든다. URL은 서명된 S3 링크라 누구나 열 수 있으니 \
             필요한 만큼만 짧게(기본 15분, 최대 7일) 유효하게 한다. 첨부 ID는 get_todo 의 attachments 에서 얻는다.""")

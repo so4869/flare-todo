@@ -135,7 +135,7 @@ class McpServerIntegrationTest {
         try (McpSyncClient client = mcpClient(fullToken)) {
             List<String> tools = client.listTools().tools().stream().map(McpSchema.Tool::name).toList();
             assertThat(tools).contains("list_todos", "get_todo", "create_todo", "update_todo", "complete_todo",
-                    "delete_todo", "list_categories", "create_category", "get_attachment_url", "upload_attachment");
+                    "delete_todo", "list_categories", "create_category", "rename_category", "get_attachment_url", "upload_attachment");
 
             Map<String, Object> cat = structured(client.callTool(
                     new McpSchema.CallToolRequest("create_category", Map.of("name", "업무"))));

@@ -42,6 +42,17 @@ public class CategoryService {
     }
 
     @Transactional
+    public Category renameCategory(Long id, String name, User user) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) throw new IllegalArgumentException("카테고리 이름을 입력하세요.");
+        if (trimmed.length() > 50) throw new IllegalArgumentException("카테고리 이름은 50자 이하여야 합니다.");
+        Category category = categoryRepository.findByIdAndUser(id, user)
+                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다."));
+        category.setName(trimmed);
+        return categoryRepository.save(category);
+    }
+
+    @Transactional
     public void deleteCategory(Long id, User user) {
         Category category = categoryRepository.findByIdAndUser(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다."));

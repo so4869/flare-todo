@@ -489,9 +489,14 @@
             <i class="bi bi-tag me-1"></i>${escHtml(c.name)} <span class="text-muted small">(${c.todoCount ?? 0})</span>
           </label>
         </div>
-        <button class="btn btn-sm btn-link text-danger p-0 ms-1" onclick="deleteCategory(event,${c.id})">
-          <i class="bi bi-x-lg" style="font-size:.75rem"></i>
-        </button>
+        <div class="d-flex align-items-center flex-shrink-0">
+          <button class="btn btn-sm btn-link text-secondary p-0 ms-1" title="이름 변경" onclick="renameCategory(event,${c.id})">
+            <i class="bi bi-pencil" style="font-size:.75rem"></i>
+          </button>
+          <button class="btn btn-sm btn-link text-danger p-0 ms-2" title="삭제" onclick="deleteCategory(event,${c.id})">
+            <i class="bi bi-x-lg" style="font-size:.75rem"></i>
+          </button>
+        </div>
       </div>`).join('');
   }
 
@@ -605,6 +610,31 @@
       await loadCategories();
     } else {
       showAlert(box, 'danger', data.message);
+    }
+  }
+
+  async function renameCategory(e, id) {
+    e.stopPropagation();
+    const cat = categories.find(c => c.id === id);
+    if (!cat) return;
+    const input = prompt('카테고리 이름', cat.name);
+    if (input === null) return;
+    const name = input.trim();
+    if (!name || name === cat.name) return;
+    if (name.length > 50) { alert('카테고리 이름은 50자 이하여야 합니다.'); return; }
+    const res = await authFetch(`/api/categories/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    if (!res) return;
+    const data = await res.json();
+    if (data.success) {
+      await loadCategories();
+      updateCategoryBadge();
+      await loadTodos();   // 목록의 카테고리 배지 갱신
+    } else {
+      alert(data.message || '이름을 바꾸지 못했습니다.');
     }
   }
 

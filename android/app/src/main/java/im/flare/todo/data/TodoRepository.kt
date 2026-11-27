@@ -73,6 +73,9 @@ class TodoRepository(
     suspend fun addCategory(name: String): Category =
         api.send<CategoryRequest, Category>("POST", "api/categories", CategoryRequest(name)).also { changed() }
 
+    suspend fun renameCategory(id: Long, name: String): Category =
+        api.send<CategoryRequest, Category>("PUT", "api/categories/$id", CategoryRequest(name)).also { changed() }
+
     suspend fun deleteCategory(id: Long) {
         api.exec("DELETE", "api/categories/$id")
         changed()

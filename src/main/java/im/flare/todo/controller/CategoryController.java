@@ -52,6 +52,18 @@ public class CategoryController {
         return ResponseEntity.ok(ApiResponse.success(null));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<CategoryResponse>> rename(
+            @PathVariable Long id, @RequestBody CategoryRequest request, Authentication auth) {
+        try {
+            User user = userService.findByUsername(auth.getName());
+            CategoryResponse resp = CategoryResponse.from(categoryService.renameCategory(id, request.getName(), user));
+            return ResponseEntity.ok(ApiResponse.success(resp));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id, Authentication auth) {
         try {

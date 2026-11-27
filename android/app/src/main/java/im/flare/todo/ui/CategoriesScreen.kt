@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -68,7 +69,7 @@ import im.flare.todo.notify.PinnedSync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** 카테고리 추가·삭제·순서 변경과, 카테고리별 "상태표시줄에 띄우기" 설정 */
+/** 카테고리 추가·이름 변경·삭제·순서 변경과, 카테고리별 "상태표시줄에 띄우기" 설정 */
 @Composable
 fun CategoriesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -80,6 +81,8 @@ fun CategoriesScreen(onBack: () -> Unit) {
     var categories by remember { mutableStateOf<List<Category>?>(null) }
     var newName by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Category?>(null) }
+    var renaming by remember { mutableStateOf<Category?>(null) }
+    var renameText by rememberSaveable { mutableStateOf("") }
     var notificationsAllowed by remember { mutableStateOf(AppGraph.pinned.hasPermission()) }
     var canPromote by remember { mutableStateOf(AppGraph.pinned.canPromote()) }
     // 알림 권한을 묻는 동안 기억해 둘, 켜려던 카테고리
@@ -256,6 +259,11 @@ fun CategoriesScreen(onBack: () -> Unit) {
                                         onClick = { menu = false; move(index, 1) },
                                     )
                                     DropdownMenuItem(
+                                        text = { Text("이름 변경") },
+                                        leadingIcon = { Icon(Icons.Default.Edit, null) },
+                                        onClick = { menu = false; renameText = c.name; renaming = c },
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text("삭제") },
                                         leadingIcon = { Icon(Icons.Default.Delete, null) },
                                         onClick = { menu = false; deleting = c },
@@ -286,6 +294,35 @@ fun CategoriesScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    renaming?.let { c ->
+        val name = renameText.trim()
+        fun submit() {
+            if (name.isEmpty()) return
+            renaming = null
+            if (name != c.name) attempt {
+                AppGraph.repo.renameCategory(c.id, name)
+                // 상태표시줄에 띄운 카테고리면 알림 제목도 새 이름으로
+                if (c.id in session.pinnedIds) PinnedSync.apply(context.applicationContext)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("카테고리 이름 변경") },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { if (it.length <= 50) renameText = it },
+                    label = { Text("이름") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                )
+            },
+            confirmButton = { TextButton(onClick = { submit() }, enabled = name.isNotEmpty()) { Text("저장") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("취소") } },
+        )
     }
 
     deleting?.let { c ->
