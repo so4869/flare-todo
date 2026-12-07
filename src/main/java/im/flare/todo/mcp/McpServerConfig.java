@@ -5,7 +5,7 @@ import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.server.McpTransportContextExtractor;
 import org.springframework.ai.mcp.server.common.autoconfigure.properties.McpServerStreamableHttpProperties;
-import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServerTransportProvider;
+import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStatelessServerTransport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.Authentication;
@@ -16,7 +16,10 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.Map;
 
 /**
- * MCP Streamable HTTP 전송 설정.
+ * MCP Streamable HTTP 전송 설정 (세션 없는 STATELESS 방식).
+ * <p>
+ * 도구만 제공하고 서버가 먼저 보낼 알림이 없으므로 세션을 두지 않는다. 세션 방식(STREAMABLE)은 끊긴
+ * 클라이언트의 세션을 지우지 않아 죽은 세션이 쌓이고, keep-alive ping 실패 경고가 30초마다 세션 수만큼 찍혔다.
  * <p>
  * Spring Security 는 요청 스레드의 ThreadLocal 에 인증 정보를 두지만, MCP SDK 는 동기 도구를
  * 별도 스레드(boundedElastic)에서 실행하므로 도구 안에서는 SecurityContextHolder 가 비어 있다.
@@ -39,7 +42,7 @@ public class McpServerConfig {
     }
 
     @Bean
-    public WebMvcStreamableServerTransportProvider webMvcStreamableServerTransportProvider(
+    public WebMvcStatelessServerTransport webMvcStatelessServerTransport(
             JsonMapper jsonMapper,
             McpServerStreamableHttpProperties props,
             McpTransportContextExtractor<ServerRequest> contextExtractor) {
@@ -48,11 +51,9 @@ public class McpServerConfig {
             throw new IllegalStateException("MCP 엔드포인트(%s)가 SecurityConfig.MCP_ENDPOINT(%s)와 다릅니다. 보호 범위가 어긋납니다."
                     .formatted(endpoint, SecurityConfig.MCP_ENDPOINT));
         }
-        return WebMvcStreamableServerTransportProvider.builder()
+        return WebMvcStatelessServerTransport.builder()
                 .jsonMapper(new JacksonMcpJsonMapper(jsonMapper))
-                .mcpEndpoint(endpoint)
-                .keepAliveInterval(props.getKeepAliveInterval())
-                .disallowDelete(props.isDisallowDelete())
+                .messageEndpoint(endpoint)
                 .contextExtractor(contextExtractor)
                 .build();
     }
